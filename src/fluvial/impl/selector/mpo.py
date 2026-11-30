@@ -7,9 +7,9 @@ from scipy.optimize import LinearConstraint, milp
 
 import fluvial.impl.selector.objectives  # noqa: F401  (populate registry)
 from fluvial.core.loader import resolve_config_type
-from fluvial.core.selection.objective import Objective, get_objective
 from fluvial.core.selection.selector import Selector, SelectorConfigBase
 from fluvial.core.structure import Structure, StructureSeries, StructureSet
+from fluvial.impl.selector.objectives.objective import Objective, get_objective
 
 
 @dataclass(frozen=True)
