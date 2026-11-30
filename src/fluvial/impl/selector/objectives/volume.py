@@ -9,8 +9,8 @@ from rdkit.Geometry import Point3D
 from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection, QhullError
 
-from fluvial.core.selection.objective import Objective, ObjectiveConfig
 from fluvial.core.structure import Structure
+from fluvial.impl.selector.objectives.objective import Objective, ObjectiveConfig
 
 
 @dataclass(frozen=True, eq=True)

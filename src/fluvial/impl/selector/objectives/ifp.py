@@ -7,8 +7,8 @@ from prolif.fingerprint import Fingerprint
 from prolif.molecule import Molecule
 from rdkit import Chem
 
-from fluvial.core.selection.objective import Objective, ObjectiveConfig
 from fluvial.core.structure import Structure, atoms_to_pdb_string
+from fluvial.impl.selector.objectives.objective import Objective, ObjectiveConfig
 
 
 @dataclass(frozen=True, eq=True)
