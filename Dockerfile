@@ -5,11 +5,10 @@ WORKDIR /app
 ARG FLUVIAL_VERSION
 ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FLUVIAL=${FLUVIAL_VERSION}
 
+COPY ./src/ /app/src/
 COPY pyproject.toml .
-# COPY dist/ /app/dist
-RUN pixi add cuda-version==13.4
+COPY pixi.lock .
 RUN pixi install
-# RUN pixi run python -m pip install --no-deps /app/dist/*.whl
 
 RUN printf '#!/bin/sh\n%s\nexec "$@"' "$(pixi shell-hook)" > /entrypoint.sh
 RUN chmod +x /entrypoint.sh
