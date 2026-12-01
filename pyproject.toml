@@ -95,6 +95,7 @@ cinnabar = ">=0.6"
 pdbfixer = "*"
 biotite = "*"
 prefect = "*"
+gcc = "*"
 
 [tool.pixi.pypi-dependencies]
 fluvial = { path = ".", editable = true }
