@@ -5,9 +5,9 @@ WORKDIR /app
 ARG FLUVIAL_VERSION
 ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_FLUVIAL=${FLUVIAL_VERSION}
 
-COPY ./src/ /app/src/
-COPY pyproject.toml .
-COPY pixi.lock .
+COPY ../src/ /app/src/
+COPY ../pyproject.toml .
+COPY ../pixi.lock .
 RUN pixi install
 
 RUN printf '#!/bin/sh\n%s\nexec "$@"' "$(pixi shell-hook)" > /entrypoint.sh
