@@ -86,7 +86,7 @@ def run(config: Path, begin: str | None, end: str | None, input: Path | None, ou
             raise SystemExit("At least one of --begin or --end is required.")
         case str() as b, None:
             first = Stage.__members__[b.upper()]
-            last = Stage.MAPPER
+            last = Stage.ANALYZER
         case None, str() as e:
             first = Stage.GENERATOR
             last = Stage.__members__[e.upper()]
