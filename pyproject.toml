@@ -108,7 +108,7 @@ pdbfixer = "*"
 posebusters = "*"
 prolif = ">=2.1"
 rdkit = "*"
-cuda-version = "13.4.*"
+cuda-version = "13.0.*"
 
 [tool.pixi.package.host-dependencies]
 python = "3.12.*"
@@ -126,7 +126,7 @@ pdbfixer = "*"
 biotite = "*"
 prefect = "*"
 gcc = "*"
-cuda-version = "13.4.*"
+cuda-version = "13.0.*"
 
 [tool.pixi.pypi-dependencies]
 fluvial = { path = ".", editable = false }
