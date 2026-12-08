@@ -13,3 +13,12 @@ pixi.lock
 
 # documentation artifacts
 docs/_build/*
+
+# run outputs from deploy/kuberay -- the scripts there write results next to
+# themselves when run in-tree, and none of it belongs in the repo
+deploy/**/*.png
+deploy/**/*.log
+deploy/**/sim_results.json
+deploy/**/validated_*.json
+deploy/**/alchemical_network_*.json
+deploy/**/transform_cache*/

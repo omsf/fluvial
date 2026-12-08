@@ -8,7 +8,7 @@ from openplaceholder.impl.mappers import (
     LOMAPMapper,
     LOMAPMapperConfig,
 )
-from openplaceholder.tests.helpers import make_leg
+from openplaceholder.tests.helpers import _named_ligand, make_leg
 
 
 def _legs(*pairs: tuple[str, str, str]) -> list[Transformation]:
@@ -40,6 +40,23 @@ class TestValidate:
 
         with pytest.raises(ValueError, match="already has a solvent leg"):
             _validate(AlchemicalNetwork([leg, leg.copy_with_replacements(name="duplicate")]))
+
+    def test_accepts_a_state_carrying_cofactors(self) -> None:
+        """A transplanted cofactor is a SmallMoleculeComponent but not a ligand.
+
+        tnks2 and pfkfb3 carry cofactors, and counting them as ligands rejected
+        the whole network with "expected one ligand per state, found
+        ['1a', 'cofactors_molecule', 'cofactors_molecule1']".
+        """
+        (leg,) = _legs(("a", "b", "complex"))
+        # distinct names, or the name SET collapses and proves nothing
+        with_cofactors = ChemicalSystem({
+            **leg.stateA.components,
+            "cofactor1": _named_ligand("cofactors_molecule"),
+            "cofactor2": _named_ligand("cofactors_molecule1"),
+        })
+
+        _validate(AlchemicalNetwork([leg.copy_with_replacements(stateA=with_cofactors)]))
 
     def test_rejects_a_state_without_a_ligand(self) -> None:
         (leg,) = _legs(("a", "b", "solvent"))

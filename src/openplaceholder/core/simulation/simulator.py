@@ -12,6 +12,7 @@ from gufe import (
 )
 from gufe.protocols import ProtocolDAGResult
 from gufe.tokenization import GufeTokenizable
+from openfe.setup.chemicalsystem_generator import RFEComponentLabels
 
 from openplaceholder.core.configuration import ConfigBase
 from openplaceholder.core.interface import Module
@@ -35,7 +36,25 @@ class DisconnectedNetworkError(Exception):
 
 
 def _ligand_names(system: ChemicalSystem) -> set[str]:
-    return {c.name for c in system.get_components_of_type(SmallMoleculeComponent)}
+    """The alchemical ligands in `system`, which is NOT every small molecule in it.
+
+    A transplanted cofactor is a SmallMoleculeComponent too, so selecting on
+    type alone counts it as a ligand. That breaks three things at once: the
+    mapper's one-ligand-per-state check rejects the network outright, the
+    analyzer's `(ligand_a,) = ...` unpack raises, and -- quietly, which is
+    worse -- the connectivity check sees a cofactor present in every state and
+    declares any network connected.
+
+    openfe's own generator keys cofactors `cofactor1`, `cofactor2`, ... so the
+    key is what separates them. Excluding cofactors rather than selecting the
+    ligand key keeps every cofactor-free system behaving exactly as before.
+    """
+    cofactor = RFEComponentLabels.COFACTOR.value
+    return {
+        component.name
+        for key, component in system.components.items()
+        if isinstance(component, SmallMoleculeComponent) and not key.startswith(cofactor)
+    }
 
 
 def _phase(system: ChemicalSystem) -> str:

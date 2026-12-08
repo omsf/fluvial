@@ -23,10 +23,17 @@ from openplaceholder.core.structure import (
 
 logger = logging.getLogger(__name__)
 
+# "Z" is the ligand's, so protein chains never reach it
+_CHAIN_IDS = "ABCDEFGHIJKLMNOPQRSTUVWXY"
+
 
 @dataclass(frozen=True)
 class OpenFold3GeneratorConfig(StructureGeneratorConfigBase):
-    sequence: str
+    # one string is a single-chain target; a list co-folds one protein chain
+    # per entry, which a target whose binding site is formed by two chains
+    # needs -- fusing those into one chain would ask the model to join
+    # termini that are not joined in the structure.
+    sequence: str | list[str]
     ligands: dict[str, str]
     n_diffusion_samples: int
     generator_directory: str | Path
@@ -83,6 +90,13 @@ class OpenFold3Generator(StructureGenerator):
         runner_yaml_content: str = self._runner_yaml()
         runner_path.write_text(runner_yaml_content)
 
+    def _protein_sequences(self) -> list[str]:
+        sequence = self._config.sequence
+        sequences = [sequence] if isinstance(sequence, str) else list(sequence)
+        if len(sequences) > len(_CHAIN_IDS):
+            raise ValueError(f'at most {len(_CHAIN_IDS)} protein chains, got {len(sequences)}')
+        return sequences
+
     def _query_map(self) -> dict[Any, Any]:
 
         queries: dict[str, Any] = {"queries": {}}
@@ -92,7 +106,10 @@ class OpenFold3Generator(StructureGenerator):
             query_name = lig_name
             inner_queries[query_name] = {
                 "chains": [
-                    dict(molecule_type="protein", chain_ids="A", sequence=self._config.sequence),
+                    *(
+                        dict(molecule_type="protein", chain_ids=chain_id, sequence=sequence)
+                        for chain_id, sequence in zip(_CHAIN_IDS, self._protein_sequences())
+                    ),
                     dict(molecule_type="ligand", chain_ids="Z", smiles=lig_smiles),
                 ]
             }
@@ -212,7 +229,10 @@ experiment_settings:
                 raw = output_file.read_bytes()
 
                 structure_params = dict(
-                    sequence=self._config.sequence,
+                    # the Structure keeps ONE string: validators compare it against
+                    # the modelled protein's residues, which MDAnalysis reports
+                    # concatenated across chains in the same order
+                    sequence="".join(self._protein_sequences()),
                     ligand_smiles=ligand_smiles,
                     ligand_name=query_name,
                     structure_format=structure_format,

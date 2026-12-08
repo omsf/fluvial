@@ -41,19 +41,80 @@ def atoms_to_pdb_string(atoms: mda.AtomGroup) -> str:
         return s
 
 
-def _attach_hydrogens(mol: Chem.Mol, heavy: mda.AtomGroup, hydrogens: mda.AtomGroup) -> Chem.Mol:
+def _template_hydrogen_counts(mol: Chem.Mol, template: Chem.Mol) -> dict[int, int]:
+    """Hydrogen counts for `mol`'s aromatic heteroatoms, taken from `template`.
+
+    Only the aromatic heteroatoms. Everywhere else RDKit infers the count
+    correctly from the bond orders, and overriding it there would put back the
+    staleness the caller is trying to clear.
+
+    The match has to be taken before sanitization, since sanitization is what
+    fails, so the ring information a substructure match needs comes from
+    FastFindRings. No match yields no counts, which is exactly the old
+    behaviour.
+    """
+    probe = Chem.Mol(mol)
+    Chem.FastFindRings(probe)
+    counts: dict[int, int] = {}
+    for template_index, mol_index in enumerate(probe.GetSubstructMatch(template)):
+        atom = probe.GetAtomWithIdx(mol_index)
+        if atom.GetIsAromatic() and atom.GetAtomicNum() != 6:
+            counts[mol_index] = template.GetAtomWithIdx(template_index).GetTotalNumHs()
+    return counts
+
+
+def _restore_formal_charges(
+    editable: Chem.RWMol, template: Chem.Mol, match: tuple[int, ...], attached: dict[int, int]
+) -> None:
+    """Put back the charge the protonation step's PDB round-trip dropped.
+
+    Dimorphite-DL ionizes a ligand by changing its hydrogen COUNT, and the PDB
+    it is then written to has nowhere to record the matching formal charge, so
+    the charge is lost while the hydrogens are kept. The template is the
+    neutral molecule, so an atom carrying one hydrogen more or fewer than the
+    template says is exactly one that was ionized, and that difference IS the
+    charge.
+
+    Counting hydrogens rather than summing bond orders is deliberate: an
+    aromatic bond counts 1.5, so a neutral pyrrole N-H sums to 4 and valence
+    arithmetic would charge it. Restricted to N and O, and to a difference of
+    exactly one; anything else is not a protonation and is left to fail loudly
+    rather than be papered over with a charge.
+    """
+    for template_index, mol_index in enumerate(match):
+        atom = editable.GetAtomWithIdx(mol_index)
+        if atom.GetAtomicNum() not in (7, 8) or atom.GetFormalCharge():
+            continue
+        delta = attached.get(mol_index, 0) - template.GetAtomWithIdx(template_index).GetTotalNumHs()
+        if abs(delta) != 1:
+            continue
+        atom.SetFormalCharge(delta)
+
+
+def _attach_hydrogens(
+    mol: Chem.Mol, heavy: mda.AtomGroup, hydrogens: mda.AtomGroup, template: Chem.Mol | None = None
+) -> Chem.Mol:
     """Add `hydrogens` to a perceived heavy-atom `mol`, keeping their real coordinates.
 
     Each hydrogen is bonded to its nearest heavy atom. Doing it this
     way keeps hydrogens out of ``DetermineConnectivity`` and the
     template match, where they perturb the mapping and produce
     spurious valence errors.
+
+    With a `template`, an atom whose hydrogen count no longer matches it gets
+    its formal charge back; see _restore_formal_charges.
     """
+    # taken before the hydrogens go on, while mol is still the sanitized
+    # heavy-atom molecule the template was verified against
+    match = mol.GetSubstructMatch(template) if template is not None else ()
+
     editable = Chem.RWMol(mol)
     positions = [list(mol.GetConformer().GetAtomPosition(i)) for i in range(mol.GetNumAtoms())]
+    attached: dict[int, int] = {}
     for hydrogen in hydrogens:
         parent_index = int(np.argmin(np.linalg.norm(heavy.positions - hydrogen.position, axis=1)))
         editable.AddBond(parent_index, editable.AddAtom(Chem.Atom(1)), Chem.BondType.SINGLE)
+        attached[parent_index] = attached.get(parent_index, 0) + 1
         positions.append(list(hydrogen.position.astype(np.float64)))
 
     # the hydrogens are explicit now, decide each heavy atom's
@@ -62,6 +123,9 @@ def _attach_hydrogens(mol: Chem.Mol, heavy: mda.AtomGroup, hydrogens: mda.AtomGr
         if mol_atom.GetAtomicNum() > 1:
             mol_atom.SetNoImplicit(True)
             mol_atom.SetNumExplicitHs(0)
+
+    if match:
+        _restore_formal_charges(editable, template, match, attached)
 
     mol = editable.GetMol()
     conformer = Chem.Conformer(mol.GetNumAtoms())
@@ -285,10 +349,18 @@ class Structure(GufeTokenizable):  # type: ignore
             # bookkeeping left over from the bond-free starting point is stale;
             # clear it so sanitization fills valences (and hydrogen counts) from
             # the now-correct bond orders.
+            #
+            # An aromatic heteroatom is the exception. A pyrrole-type nitrogen
+            # donates two electrons to the ring and a pyridine-type one donates
+            # one, and the only thing telling them apart is whether it carries a
+            # hydrogen. Zeroing that count leaves kekulization no way to choose,
+            # so every pyrrole, imidazole, indole and azaindole dies with
+            # "Can't kekulize mol". The template knows the real count.
             editable = Chem.RWMol(mol)
+            aromatic_hs = _template_hydrogen_counts(mol, template)
             for mol_atom in editable.GetAtoms():  # type: ignore
                 mol_atom.SetNoImplicit(False)
-                mol_atom.SetNumExplicitHs(0)
+                mol_atom.SetNumExplicitHs(aromatic_hs.get(mol_atom.GetIdx(), 0))
                 mol_atom.SetNumRadicalElectrons(0)
             mol = editable.GetMol()
             Chem.SanitizeMol(mol)
@@ -302,7 +374,9 @@ class Structure(GufeTokenizable):  # type: ignore
             # protonated ligand gets those hydrogens back rather than silently
             # dropping the protonation it asked for
             if len(hydrogens):
-                mol = _attach_hydrogens(mol, heavy, hydrogens)
+                mol = _attach_hydrogens(mol, heavy, hydrogens, template)
+                if charge := Chem.GetFormalCharge(mol):
+                    logger.info("ligand %s perceived with net charge %+d", self.ligand_name, charge)
             Chem.AssignStereochemistryFrom3D(mol)
         except (ValueError, Chem.AtomValenceException, Chem.KekulizeException) as exc:
             raise LigandPerceptionError(f"could not perceive ligand '{self.ligand_name}' from its pose: {exc}") from exc

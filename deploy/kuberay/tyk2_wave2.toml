@@ -1,0 +1,65 @@
+[generation.generator]
+implementation = "openplaceholder.impl.generator.openfold3:OpenFold3Generator"
+run_openfold_path = "run_openfold"
+# 7 ligands x 2 samples x 2 seeds = 28 (query, seed) pairs OOM-killed
+# run_openfold on this 59 GB host (SystemOOM, 2026-11-26). The Nov 11
+# run that succeeded was 16 pairs; 1 seed puts this at 14, under that,
+# while still giving the selector 2 poses per ligand to choose from.
+n_diffusion_samples = 2
+generate_n_seeds = 1
+generator_directory = "/data/generator/tyk2_wave2"
+sequence = "MGSPASDPTVFHKRYLKKIRDLGEGHFGKVSLYCYDPTNDGTGEMVAVKALKADAGPQHRSGWKQEIDILRTLYHEHIIKYKGCCEDAGAASLQLVMEYVPLGSLRDYLPRHSIGLAQLLLFAQQICEGMAYLHAQHYIHRNLAARNVLLDNDRLVKIGDFGLAKAVPEGHEYYRVREDGDSPVFWYAPECLKEYKFYYASDVWSFGVTLYELLTHCDSSQSPPTKFLELIGIAQGQMTVLRLTELLERGERLPRPDKCPAEVYHLMKNCWETEASFRPTFENLIPILKTVHEKYRHHHHHH"
+
+# Exactly the ligands the six pinned edges need. ejm_42 and ejm_43 are left out
+# deliberately: they appear only in the Nov 11 edges, and generation is per
+# ligand, so carrying them would cost OpenFold-3 time for no new edge.
+[generation.generator.ligands]
+ejm_31 = 'CC(=O)Nc1cc(NC(=O)c2c(Cl)cccc2Cl)ccn1'
+ejm_44 = 'CC(C)(C)C(=O)Nc1cc(NC(=O)c2c(Cl)cccc2Cl)ccn1'
+ejm_45 = 'O=C(CC1CC1)Nc1cc(NC(=O)c2c(Cl)cccc2Cl)ccn1'
+ejm_46 = 'O=C(Nc1ccnc(NC(=O)C2CC2)c1)c1c(Cl)cccc1Cl'
+ejm_47 = 'O=C(Nc1ccnc(NC(=O)C2CCC2)c1)c1c(Cl)cccc1Cl'
+ejm_48 = 'O=C(Nc1ccnc(NC(=O)C2CCCC2)c1)c1c(Cl)cccc1Cl'
+# jmc_27 was dropped here: OpenFold-3 produced no validator-passing pose
+# in 6 attempts (2026-11-26). It is a chiral chlorocyclopropane with two
+# adjacent stereocentres. ejm_50 replaces it -- next-best connected JACS
+# edge, and achiral, so it cannot fail the same way.
+ejm_50 = 'O=C(CO)Nc1cc(NC(=O)c2c(Cl)cccc2Cl)ccn1'
+
+[[selection.validators]]
+implementation = "openplaceholder.impl.validators:PosebustersValidator"
+
+[[selection.validators]]
+implementation = "openplaceholder.impl.validators:StereoValidator"
+
+[[selection.normalizers]]
+implementation = "openplaceholder.impl.normalizers:BindingSiteAligner"
+radius = 6.0
+
+[selection.selector]
+implementation = "openplaceholder.impl.selector.mpo:MPOSelector"
+
+[selection.selector.objectives]
+VolumeOverlapObjective = { weight = 1.0 }
+IFPSimilarityObjective = { weight = 1.0 }
+
+[[assembly.transformations]]
+implementation = "openplaceholder.impl.transformations:MaxVolumeSiteSubstitutionTransformation"
+
+[[assembly.transformations]]
+implementation = "openplaceholder.impl.transformations:HeavyAtomAdditionTransformation"
+
+[[assembly.transformations]]
+implementation = "openplaceholder.impl.transformations:ComplexProtonationTransformation"
+ph = 7.0
+
+[assembly.mapping]
+implementation = "openplaceholder.impl.mappers:KartografMapper"
+
+[simulation.simulator]
+implementation = "openplaceholder.impl.simulators:OpenFESimulator"
+simulation_directory = "/data/simulations/tyk2_wave2"
+production_length_ns = 1.0
+
+[analysis.analyzer]
+implementation = "openplaceholder.impl.analyzers:CinnabarAnalyzer"
