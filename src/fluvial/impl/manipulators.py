@@ -1,4 +1,4 @@
-"""Structure transformations that modify co-folded complexes for FEP."""
+"""Structure manipulators that modify co-folded complexes for FEP."""
 
 import io
 from dataclasses import dataclass
@@ -10,9 +10,9 @@ from pdbfixer import PDBFixer
 from rdkit import Chem
 from scipy.spatial import ConvexHull
 
-from fluvial.core.assembly.transformation import (
-    Transformation,
-    TransformationConfigBase,
+from fluvial.core.assembly.manipulator import (
+    ManipulationConfigBase,
+    Manipulator,
 )
 from fluvial.core.structure import (
     Structure,
@@ -48,11 +48,11 @@ def _rebuild(structure: Structure, protein: mda.AtomGroup, ligand: mda.AtomGroup
 
 
 @dataclass(frozen=True)
-class MaxVolumeSiteSubstitutionTransformationConfig(TransformationConfigBase):
+class MaxVolumeSiteSubstitutionManipulatorConfig(ManipulationConfigBase):
     pass
 
 
-class MaxVolumeSiteSubstitutionTransformation(Transformation):
+class MaxVolumeSiteSubstitutionManipulator(Manipulator):
     """Give every complex the same (canonical) protein coordinates.
 
     Picks the complex whose ligand occupies the largest convex-hull
@@ -61,12 +61,12 @@ class MaxVolumeSiteSubstitutionTransformation(Transformation):
     protein.
     """
 
-    _config: MaxVolumeSiteSubstitutionTransformationConfig
+    _config: MaxVolumeSiteSubstitutionManipulatorConfig
 
     def _setup(self) -> None:
         pass
 
-    def _transform(self, structures: StructureSeries) -> StructureSeries:
+    def _manipulate(self, structures: StructureSeries) -> StructureSeries:
 
         if len(structures) == 1:
             return structures
@@ -93,19 +93,19 @@ class MaxVolumeSiteSubstitutionTransformation(Transformation):
 
 
 @dataclass(frozen=True)
-class HeavyAtomAdditionTransformationConfig(TransformationConfigBase):
+class HeavyAtomAdditionManipulatorConfig(ManipulationConfigBase):
     pass
 
 
-class HeavyAtomAdditionTransformation(Transformation):
+class HeavyAtomAdditionManipulator(Manipulator):
     """Add missing heavy atoms to each complex's protein with PDBFixer."""
 
-    _config: HeavyAtomAdditionTransformationConfig
+    _config: HeavyAtomAdditionManipulatorConfig
 
     def _setup(self) -> None:
         pass
 
-    def _transform(self, structures: StructureSeries) -> StructureSeries:
+    def _manipulate(self, structures: StructureSeries) -> StructureSeries:
         return StructureSeries([self._prepare_protein(s) for s in structures.iter_series()])
 
     def _prepare_protein(self, structure: Structure) -> Structure:
@@ -125,11 +125,11 @@ class HeavyAtomAdditionTransformation(Transformation):
 
 
 @dataclass(frozen=True)
-class ComplexProtonationTransformationConfig(TransformationConfigBase):
+class ComplexProtonationManipulatorConfig(ManipulationConfigBase):
     ph: float = 7.0  # protonation pH for both protein and ligand
 
 
-class ComplexProtonationTransformation(Transformation):
+class ComplexProtonationManipulator(Manipulator):
     """Protonate every complex's ligand and protein at pH = ``ph``.
 
     Ligand protonation uses Dimorphite-DL microstates and protein
@@ -140,12 +140,12 @@ class ComplexProtonationTransformation(Transformation):
     guaranteed self-consistent.
     """
 
-    _config: ComplexProtonationTransformationConfig
+    _config: ComplexProtonationManipulatorConfig
 
     def _setup(self) -> None:
         pass
 
-    def _transform(self, structures: StructureSeries) -> StructureSeries:
+    def _manipulate(self, structures: StructureSeries) -> StructureSeries:
         return StructureSeries([self._protonate_protein(self._protonate_ligand(s)) for s in structures.iter_series()])
 
     def _protonate_ligand(self, structure: Structure) -> Structure:

@@ -8,7 +8,7 @@ from prefect import task
 from prefect.futures import PrefectFuture
 
 from fluvial.core.assembly.mapper import Mapper
-from fluvial.core.assembly.transformation import Transformation
+from fluvial.core.assembly.manipulator import Manipulator
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.io import DataRef, FSDataRefIO, get_gufe_data
 from fluvial.core.orchestration.generate_validate_composite import (
@@ -80,23 +80,21 @@ def select_structures(selector: Selector, structures: DataRef[StructureSet]) -> 
 
     data = selector.select(results)
 
-    if (ref := FSDataRefIO("selected").write(data)) is None:
+    if (ref := FSDataRefIO("selected.json").write(data)) is None:
         raise RuntimeError
 
     return ref
 
 
-@task(name="structure-transformation", retries=1)
-def transform_structures(
-    transformation: Transformation, structures: DataRef[StructureSeries]
-) -> DataRef[StructureSeries]:
+@task(name="structure-manipulation", retries=1)
+def manipulate_structures(manipulator: Manipulator, structures: DataRef[StructureSeries]) -> DataRef[StructureSeries]:
 
     if (results := get_gufe_data(structures)) is None:
         raise RuntimeError
 
-    data = transformation.transform(results)
+    data = manipulator.manipulate(results)
 
-    if (ref := FSDataRefIO("transformed.json").write(data)) is None:
+    if (ref := FSDataRefIO("manipulated.json").write(data)) is None:
         raise RuntimeError
 
     return ref

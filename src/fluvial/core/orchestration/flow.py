@@ -3,16 +3,16 @@ from prefect import flow
 from prefect_ray import RayTaskRunner
 
 from fluvial.core.assembly.mapper import Mapper
-from fluvial.core.assembly.transformation import Transformation
+from fluvial.core.assembly.manipulator import Manipulator
 from fluvial.core.io import DataRef
 from fluvial.core.orchestration.prefect_tasks import (
     generate_task,
     generate_validate_task,
+    manipulate_structures,
     map_structures,
     normalize_structures,
     select_structures,
     simulate_network,
-    transform_structures,
     validate_structures,
 )
 from fluvial.core.pipeline import Pipeline, Stage
@@ -101,8 +101,8 @@ def run_prefect_ray(pipeline: Pipeline, initial_data: FLVRefTokenizables | None 
                 data = normalize_structures.submit([module], d).result()
             case (Selector(), d) if d.object_type is StructureSet:
                 data = select_structures.submit(module, d).result()
-            case (Transformation(), d) if d.object_type is StructureSeries:
-                data = transform_structures.submit(module, d).result()
+            case (Manipulator(), d) if d.object_type is StructureSeries:
+                data = manipulate_structures.submit(module, d).result()
             case (Mapper(), d) if d.object_type is StructureSeries:
                 data = map_structures.submit(module, d).result()
             case (Simulator(), d) if d.object_type is AlchemicalNetwork:

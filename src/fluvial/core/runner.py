@@ -6,7 +6,7 @@ from gufe.tokenization import GufeTokenizable
 
 from fluvial.core.analysis.analyzer import Analyzer
 from fluvial.core.assembly.mapper import Mapper
-from fluvial.core.assembly.transformation import Transformation
+from fluvial.core.assembly.manipulator import Manipulator
 from fluvial.core.generation.generator import (
     StructureGenerator,
 )
@@ -44,13 +44,13 @@ def _run_selector(selector: Selector, structures: StructureSet) -> StructureSeri
     return selector.select(structures)
 
 
-def _run_single_transformation(
-    transformation: Transformation,
+def _run_single_manipulator(
+    manipulator: Manipulator,
     structures: StructureSeries,
 ) -> StructureSeries:
-    """Transform a StructureSeries using the given transformation."""
-    logger.debug("applying transformation %s", transformation.__class__.__name__)
-    return transformation.transform(structures)
+    """Manipulate a StructureSeries using the given Manipulator."""
+    logger.debug("applying manipulation %s", manipulator.__class__.__name__)
+    return manipulator.manipulate(structures)
 
 
 def _run_mapper(mapper: Mapper, structures: StructureSeries) -> AlchemicalNetwork:
@@ -99,9 +99,9 @@ def run_serial(pipeline: Pipeline, initial_data: Any) -> GufeTokenizable:
             case Selector(), StructureSet():
                 logger.info("selecting structure series from structure pool using: %s", plugin.__class__.__name__)
                 data = plugin.select(data)
-            case Transformation(), StructureSeries():
-                logger.info("applying transformation: %s", plugin.__class__.__name__)
-                data = plugin.transform(data)
+            case Manipulator(), StructureSeries():
+                logger.info("applying manipulation: %s", plugin.__class__.__name__)
+                data = plugin.manipulate(data)
             case Mapper(), StructureSeries():
                 data = plugin.map(data)
             case Simulator(), AlchemicalNetwork():
