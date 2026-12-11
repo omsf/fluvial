@@ -21,13 +21,9 @@ if __name__ == "__main__":
     mapper: Mapper = _build_plugin(config["assembly"]["mapping"])
     logger.info("Created plugin instance, %s", mapper)
 
-    post_transformation_structures: StructureSeries = StructureSeries.from_json(
-        Path("post_transformation_structures.json")
-    )
+    post_manipulation_structures: StructureSeries = StructureSeries.from_json(Path("post_manipulation_structures.json"))
 
-    logger.info(
-        "Read post-transformation structures from disk: %d structures found", len(post_transformation_structures)
-    )
+    logger.info("Read post-manipulation structures from disk: %d structures found", len(post_manipulation_structures))
 
-    network = mapper.map(post_transformation_structures)
+    network = mapper.map(post_manipulation_structures)
     network.to_json("network.json")

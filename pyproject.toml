@@ -47,7 +47,8 @@ test = [
 dev = [
     "fluvial[test]",
     "pdbpp",
-    "flake8"
+    "flake8",
+    "ty",
 ]
 docs = [
      "sphinx",

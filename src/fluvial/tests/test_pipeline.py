@@ -10,10 +10,10 @@ from fluvial.impl.generator.openfold3 import (
 from fluvial.impl.mappers import LOMAPMapper
 from fluvial.impl.normalizers import BindingSiteAligner
 from fluvial.impl.selector.mpo import MPOSelector
-from fluvial.impl.transformations import (
-    ComplexProtonationTransformation,
-    HeavyAtomAdditionTransformation,
-    MaxVolumeSiteSubstitutionTransformation,
+from fluvial.impl.manipulators import (
+    ComplexProtonationManipulator,
+    HeavyAtomAdditionManipulator,
+    MaxVolumeSiteSubstitutionManipulator,
 )
 from fluvial.impl.validators import PosebustersValidator
 
@@ -40,14 +40,14 @@ implementation = "fluvial.impl.selector.mpo:MPOSelector"
 [selection.selector.objectives]
 VolumeOverlapObjective = {{ weight = 1.0 }}
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:MaxVolumeSiteSubstitutionTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:MaxVolumeSiteSubstitutionManipulator"
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:HeavyAtomAdditionManipulator"
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:ComplexProtonationManipulator"
 ph = 7.0
 
 [assembly.mapping]
@@ -82,10 +82,10 @@ class TestResolvePipeline:
             assert isinstance(selector, MPOSelector)
             assert "VolumeOverlapObjective" in selector._config.objectives
 
-            assert isinstance(pipeline.plugins[4][1], MaxVolumeSiteSubstitutionTransformation)
-            assert isinstance(pipeline.plugins[5][1], HeavyAtomAdditionTransformation)
+            assert isinstance(pipeline.plugins[4][1], MaxVolumeSiteSubstitutionManipulator)
+            assert isinstance(pipeline.plugins[5][1], HeavyAtomAdditionManipulator)
             protonation = pipeline.plugins[6][1]
-            assert isinstance(protonation, ComplexProtonationTransformation)
+            assert isinstance(protonation, ComplexProtonationManipulator)
             assert protonation._config.ph == 7.0
 
             assert isinstance(pipeline.plugins[7][1], LOMAPMapper)

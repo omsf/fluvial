@@ -6,7 +6,7 @@ Each ligand (`A`, `B`, …, `n`) is run through its own `generator`. Every ligan
 fans out into `n seeds × n diffusion samples` inference replicates that are each
 gated by `validators.py`. The surviving replicates merge per ligand, and the
 per-ligand results merge together into `selector`. From there the pipeline is
-linear: `selector` → `transformations.py` → `mappers.py` → `simulators.py` →
+linear: `selector` → `manipulators.py` → `mappers.py` → `simulators.py` →
 `analyzers.py`.
 
 ```text
@@ -15,7 +15,7 @@ linear: `selector` → `transformations.py` → `mappers.py` → `simulators.py`
 Ligand A ──> generator ──┼──> rep ──╫──┼──> merge A ─┐
                          └──> ... ──╫──┘             │
                          ┌──> rep ──╫──┐             │
-Ligand B ──> generator ──┼──> rep ──╫──┼──> merge B ─┼──> selector  ──> transformations.py
+Ligand B ──> generator ──┼──> rep ──╫──┼──> merge B ─┼──> selector  ──> manipulators.py
                          └──> ... ──╫──┘             │                             │
                          ┌──> rep ──╫──┐             │                             │
 Ligand n ──> generator ──┼──> rep ──╫──┼──> merge n ─┘                             v
@@ -49,7 +49,7 @@ Component annotations:
   attempts to pick a combination of pose hypotheses (n=1 per ligand) that optimizes the set of
   selection heuristics, e.g. making sure that ligand poses occupy the same 3D volume; core atoms
   overlap well; have the same ligand–protein interaction fingerprint.
-- **transformations.py** — given the list of ligand–protein complexes, select and swap
+- **manipulators.py** — given the list of ligand–protein complexes, select and swap
   protein components and finetune structures as needed.
 - **mappers.py** — generate an alchemical network given settings defined by the user;
   produce an `AlchemicalNetwork`.

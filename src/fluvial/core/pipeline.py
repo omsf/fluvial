@@ -3,7 +3,7 @@ from enum import IntEnum, auto
 from typing import Any, Iterator, Self
 
 from fluvial.core.assembly.mapper import Mapper
-from fluvial.core.assembly.transformation import Transformation
+from fluvial.core.assembly.manipulator import Manipulator
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.interface import Module
 from fluvial.core.loader import _build_plugin
@@ -22,7 +22,7 @@ class Stage(IntEnum):
     VALIDATOR = auto()
     NORMALIZER = auto()
     SELECTOR = auto()
-    TRANSFORMATION = auto()
+    MANIPULATOR = auto()
     MAPPER = auto()
     SIMULATOR = auto()
     ANALYZER = auto()
@@ -36,7 +36,7 @@ CONFIG_PLUGIN_MAP: dict[Stage, tuple[tuple[str, ...], bool]] = {
     Stage.VALIDATOR: (("selection", "validators"), True),
     Stage.NORMALIZER: (("selection", "normalizers"), True),
     Stage.SELECTOR: (("selection", "selector"), False),
-    Stage.TRANSFORMATION: (("assembly", "transformations"), True),
+    Stage.MANIPULATOR: (("assembly", "manipulators"), True),
     Stage.MAPPER: (("assembly", "mapping"), False),
     Stage.SIMULATOR: (("simulation", "simulator"), False),
     Stage.ANALYZER: (("analysis", "analyzer"), False),
@@ -151,10 +151,10 @@ class Pipeline:
         return None
 
     @property
-    def transformations(self) -> tuple[Transformation, ...] | None:
-        """The Transformation instances in the pipeline."""
-        if transformations := self._get_plugin_type(Transformation):  # type: ignore[type-abstract]
-            return transformations
+    def manipulators(self) -> tuple[Manipulator, ...] | None:
+        """The Manipulator instances in the pipeline."""
+        if manipulators := self._get_plugin_type(Manipulator):  # type: ignore[type-abstract]
+            return manipulators
         return None
 
     @property
