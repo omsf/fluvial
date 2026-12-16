@@ -8,18 +8,18 @@ from gufe import AlchemicalNetwork, LigandNetwork
 from openfe.setup.alchemical_network_planner import RBFEAlchemicalNetworkPlanner
 from openff.units import unit
 
-from fluvial.core.assembly.mapper import Mapper, MapperConfigBase
+from fluvial.core.assembly.planner import Planner, PlannerConfigBase
 from fluvial.core.structure import Structure, StructureSeries
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class LOMAPMapperConfig(MapperConfigBase): ...
+class LOMAPPlannerConfig(PlannerConfigBase): ...
 
 
-class LOMAPMapper(Mapper):
-    _config: LOMAPMapperConfig
+class LOMAPPlanner(Planner):
+    _config: LOMAPPlannerConfig
 
     def _setup(self) -> None:
         pass
@@ -30,14 +30,14 @@ class LOMAPMapper(Mapper):
 
 
 @dataclass(frozen=True)
-class KartografMapperConfig(MapperConfigBase):
+class KartografPlannerConfig(PlannerConfigBase):
     pass
 
 
-class KartografMapper(Mapper):
-    """A Mapper that uses the Kartograf atom mapper for network planning."""
+class KartografPlanner(Planner):
+    """A Planner that uses the Kartograf atom mapper for network planning."""
 
-    _config: KartografMapperConfig
+    _config: KartografPlannerConfig
 
     def _setup(self) -> None:
         pass

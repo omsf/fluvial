@@ -34,7 +34,7 @@ Pipeline module overview
 
    These modules apply chemical alterations to the structures it receives, such as assignment of protonation state. These operations are sensitive to the order in which they run. After these steps, there are no more opportunities to modify the structures that will be simulated.
 
-6. ``Mapper``
+6. ``Planner``
 
    Expects a ``StructureSeries``, produces an ``AlchemicalNetwork``.
 

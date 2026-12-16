@@ -2,7 +2,7 @@ import logging
 import tomllib
 from pathlib import Path
 
-from fluvial.core.assembly.mapper import Mapper
+from fluvial.core.assembly.planner import Planner
 from fluvial.core.loader import _build_plugin
 from fluvial.core.structure import StructureSeries
 

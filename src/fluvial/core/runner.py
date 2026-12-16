@@ -5,7 +5,7 @@ from gufe.network import AlchemicalNetwork
 from gufe.tokenization import GufeTokenizable
 
 from fluvial.core.analysis.analyzer import Analyzer
-from fluvial.core.assembly.mapper import Mapper
+from fluvial.core.assembly.planner import Planner
 from fluvial.core.assembly.transformation import Transformation
 from fluvial.core.generation.generator import (
     StructureGenerator,
@@ -53,10 +53,10 @@ def _run_single_transformation(
     return transformation.transform(structures)
 
 
-def _run_mapper(mapper: Mapper, structures: StructureSeries) -> AlchemicalNetwork:
+def _run_mapper(planner: Planner, structures: StructureSeries) -> AlchemicalNetwork:
     """Map a StructureSeries to an AlchemicalNetwork."""
-    logger.info("mapping structures using %s", mapper.__class__.__name__)
-    return mapper.map(structures)
+    logger.info("mapping structures using %s", planner.__class__.__name__)
+    return planner.map(structures)
 
 
 def run_serial(pipeline: Pipeline, initial_data: Any) -> GufeTokenizable:
@@ -102,7 +102,7 @@ def run_serial(pipeline: Pipeline, initial_data: Any) -> GufeTokenizable:
             case Transformation(), StructureSeries():
                 logger.info("applying transformation: %s", plugin.__class__.__name__)
                 data = plugin.transform(data)
-            case Mapper(), StructureSeries():
+            case Planner(), StructureSeries():
                 data = plugin.map(data)
             case Simulator(), AlchemicalNetwork():
                 data = plugin.simulate(data)
