@@ -11,7 +11,7 @@ from fluvial.core.structure import StructureSeries
 logger = logging.getLogger(__name__)
 
 
-class MapperConfigBase(ConfigBase): ...
+class PlannerConfigBase(ConfigBase): ...
 
 
 def _validate(network: AlchemicalNetwork) -> None:
@@ -40,7 +40,7 @@ def _validate(network: AlchemicalNetwork) -> None:
         seen.add(leg)
 
 
-class Mapper(Module, ABC):
+class Planner(Module, ABC):
 
     @abstractmethod
     def _map(self, structures: StructureSeries) -> AlchemicalNetwork:

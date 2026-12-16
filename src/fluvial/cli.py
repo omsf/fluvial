@@ -69,7 +69,7 @@ def run(config: Path, begin: str | None, end: str | None, input: Path | None, ou
 
     Run the full pipeline:
 
-        fluvial run -c config.toml --end mapper -o network.json
+        fluvial run -c config.toml --end planner -o network.json
 
     Generate and validate only:
 

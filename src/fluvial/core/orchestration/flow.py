@@ -2,7 +2,7 @@ from gufe.network import AlchemicalNetwork
 from prefect import flow
 from prefect_ray import RayTaskRunner
 
-from fluvial.core.assembly.mapper import Mapper
+from fluvial.core.assembly.planner import Planner
 from fluvial.core.assembly.transformation import Transformation
 from fluvial.core.io import DataRef
 from fluvial.core.orchestration.prefect_tasks import (
@@ -103,7 +103,7 @@ def run_prefect_ray(pipeline: Pipeline, initial_data: FLVRefTokenizables | None 
                 data = select_structures.submit(module, d).result()
             case (Transformation(), d) if d.object_type is StructureSeries:
                 data = transform_structures.submit(module, d).result()
-            case (Mapper(), d) if d.object_type is StructureSeries:
+            case (Planner(), d) if d.object_type is StructureSeries:
                 data = map_structures.submit(module, d).result()
             case (Simulator(), d) if d.object_type is AlchemicalNetwork:
                 if not isinstance(module, OpenFESimulator):

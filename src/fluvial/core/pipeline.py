@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import IntEnum, auto
 from typing import Any, Iterator, Self
 
-from fluvial.core.assembly.mapper import Mapper
+from fluvial.core.assembly.planner import Planner
 from fluvial.core.assembly.transformation import Transformation
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.interface import Module
@@ -158,9 +158,9 @@ class Pipeline:
         return None
 
     @property
-    def mapper(self) -> Mapper | None:
-        """The Mapper in the pipeline."""
-        if mapper := self._get_plugin_type(Mapper):  # type: ignore[type-abstract]
+    def planner(self) -> Planner | None:
+        """The Planner in the pipeline."""
+        if mapper := self._get_plugin_type(Planner):  # type: ignore[type-abstract]
             return mapper[0]
         return None
 

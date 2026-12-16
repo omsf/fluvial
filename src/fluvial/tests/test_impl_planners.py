@@ -1,12 +1,12 @@
 import pytest
 from gufe import AlchemicalNetwork, ChemicalSystem, Transformation
 
-from fluvial.core.assembly.mapper import _validate
-from fluvial.impl.mappers import (
-    KartografMapper,
-    KartografMapperConfig,
-    LOMAPMapper,
-    LOMAPMapperConfig,
+from fluvial.core.assembly.planner import _validate
+from fluvial.impl.planners import (
+    KartografPlanner,
+    KartografPlannerConfig,
+    LOMAPPlanner,
+    LOMAPPlannerConfig,
 )
 from fluvial.tests.helpers import make_leg
 
@@ -15,18 +15,18 @@ def _legs(*pairs: tuple[str, str, str]) -> list[Transformation]:
     return [make_leg(a, b, phase, 0.0)[0] for a, b, phase in pairs]
 
 
-class TestLOMAPMapper:
+class TestLOMAPPlanner:
 
     def test_init(self) -> None:
-        config = LOMAPMapperConfig()
-        LOMAPMapper(config)
+        config = LOMAPPlannerConfig()
+        LOMAPPlanner(config)
 
 
-class TestKartographMapper:
+class TestKartografPlanner:
 
     def test_init(self) -> None:
-        config = KartografMapperConfig()
-        KartografMapper(config)
+        config = KartografPlannerConfig()
+        KartografPlanner(config)
 
 
 class TestValidate:
