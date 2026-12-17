@@ -15,11 +15,20 @@ from fluvial.tests.helpers import make_structures, read_gzip_file
 
 BENZENE_SMILES = "C1=CC=CC=C1"
 PHENOL_SMILES = "C1=CC=C(C=C1)O"
+IMIDAZOLE_SMILES = "c1c[nH]cn1"
 
 
 def _tyk2_structure() -> Structure:
     content = base64.b64encode(read_gzip_file(str(TYK2_LIG_PDB))).decode()
     return Structure("SEQ", BENZENE_SMILES, "lig_ejm_55", "pdb", content)
+
+
+def _heavy_atom_structure(smiles: str) -> Structure:
+    """A single-ligand PDB with no hydrogens, as co-folding predictions come."""
+    mol = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    EmbedMolecule(mol, randomSeed=0xF00D)
+    block = base64.b64encode(Chem.MolToPDBBlock(Chem.RemoveHs(mol)).encode()).decode()
+    return Structure("SEQ", smiles, "lig", "pdb", block)
 
 
 def _hydrogenated_unl_structure(smiles: str, ligand_name: str) -> Structure:
@@ -133,6 +142,14 @@ class TestStructure:
         mol = s.to_rdkit_ligand_mol()
 
         assert Chem.MolToSmiles(Chem.RemoveHs(mol)) == Chem.MolToSmiles(Chem.MolFromSmiles(smiles))
+
+    def test_to_rdkit_ligand_mol_keeps_template_aromatic_nh(self) -> None:
+        # an azole's N-H has to survive the template match or the ring cannot be kekulized.
+        s = _heavy_atom_structure(IMIDAZOLE_SMILES)
+
+        mol = s.to_rdkit_ligand_mol()
+
+        assert Chem.MolToSmiles(mol) == Chem.MolToSmiles(Chem.MolFromSmiles(IMIDAZOLE_SMILES))
 
 
 @pytest.fixture
