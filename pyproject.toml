@@ -31,6 +31,7 @@ dependencies = [
     "prefect-ray",
     "biotite",
     "hydride",
+    "redis",
 ]
 dynamic = ["version"]
 

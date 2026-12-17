@@ -25,19 +25,13 @@ from fluvial.impl.simulators import OpenFESimulator
 @task(name="generate", retries=1)
 def generate_task(generator: StructureGenerator) -> DataRef[StructureSet]:
     data = generator.run()
-    reference: DataRef[StructureSet] | None = FSDataRefIO("generator.json").write(data)
-    if reference is not None:
-        return reference
-    raise RuntimeError
+    return FSDataRefIO("generator.json").put(data)
 
 
 @task(name="generate-validate", retries=1)
 def generate_validate_task(generator: StructureGenerator, validators: Iterable[Validator]) -> DataRef[StructureSet]:
     data = generate_and_validate(generator, validators)
-    reference: DataRef[StructureSet] | None = FSDataRefIO("validated.json").write(data)
-    if reference is not None:
-        return reference
-    raise RuntimeError
+    return FSDataRefIO("validated.json").put(data)
 
 
 @task(name="validate", retries=1)
@@ -50,12 +44,7 @@ def validate_structures(validators: Iterable[Validator], structures: DataRef[Str
     for validator in validators:
         results = validator.validate_structures(results)
 
-    ref = FSDataRefIO("validated.json").write(results)
-
-    if ref is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("validated.json").put(results)
 
 
 @task(name="structure-normalization", retries=1)
@@ -66,10 +55,7 @@ def normalize_structures(normalizers: Iterable[Normalizer], structures: DataRef[
     for normalizer in normalizers:
         results = normalizer.normalize(results)
 
-    if (ref := FSDataRefIO("normalized.json").write(results)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("normalized.json").put(results)
 
 
 @task(name="structure-selection", retries=1)
@@ -80,10 +66,7 @@ def select_structures(selector: Selector, structures: DataRef[StructureSet]) -> 
 
     data = selector.select(results)
 
-    if (ref := FSDataRefIO("selected").write(data)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("selected.json").put(data)
 
 
 @task(name="structure-transformation", retries=1)
@@ -96,10 +79,7 @@ def transform_structures(
 
     data = transformation.transform(results)
 
-    if (ref := FSDataRefIO("transformed.json").write(data)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("transformed.json").put(data)
 
 
 @task(name="structure-map", retries=1)
@@ -110,10 +90,7 @@ def map_structures(mapper: Mapper, structures: DataRef[StructureSeries]) -> Data
 
     data = mapper.map(initial_data)
 
-    if (ref := FSDataRefIO("alchemical_network.json").write(data)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("alchemical_network.json").put(data)
 
 
 @task(name="tranformation-simulate", retries=1)
@@ -135,10 +112,7 @@ def simulate_transformation(
     assert transformation_result is not None
     sim_results = SimulationResults((transformation_result,))
 
-    if (ref := FSDataRefIO(f"./transform_cache/{sim_results.key}").write(sim_results)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO(f"./transform_cache/{sim_results.key}").put(sim_results)
 
 
 @task(name="network-simulate", retries=1)
@@ -159,7 +133,4 @@ def simulate_network(simulator: OpenFESimulator, network: DataRef[AlchemicalNetw
 
     merged_result = SimulationResults.merge(results)
 
-    if (ref := FSDataRefIO("sim_results.json").write(merged_result)) is None:
-        raise RuntimeError
-
-    return ref
+    return FSDataRefIO("sim_results.json").put(merged_result)

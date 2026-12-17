@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import contextlib
 import importlib
+import os
+import tempfile
+from collections.abc import Callable
 from enum import StrEnum, auto
 from pathlib import Path
 from typing import Any, Protocol, Self
@@ -11,6 +15,71 @@ from gufe.tokenization import GufeKey, GufeTokenizable
 
 class DataRefSupportedSchemes(StrEnum):
     file = auto()
+
+
+class TokenizableWriter(Protocol):
+    """Interface for storage backends that write ``GufeTokenizable`` payloads.
+
+    Implementations are registered per URI scheme with
+    ``register_tokenizable_writer`` and looked up with
+    ``resolve_tokenizable_writer``. ``put`` raises on failure.
+    """
+
+    def put[T: GufeTokenizable](self, tokenizable: T) -> DataRef[T]: ...
+
+
+class TokenizableReader(Protocol):
+    """Interface for storage backends that fetch ``GufeTokenizable`` payloads.
+
+    Implementations are registered per URI scheme with
+    ``register_tokenizable_reader`` and looked up with
+    ``resolve_tokenizable_reader``. ``fetch`` raises on failures.
+    """
+
+    def fetch(self) -> GufeTokenizable: ...
+
+
+_WRITERS: dict[str, Callable[[str], TokenizableWriter]] = {}
+_READERS: dict[str, Callable[[str], TokenizableReader]] = {}
+
+
+def register_tokenizable_writer(scheme: str, factory: Callable[[str], TokenizableWriter]) -> None:
+    """Register ``factory`` as the writer responsible for URIs with ``scheme``."""
+    _WRITERS[scheme] = factory
+
+
+def register_tokenizable_reader(scheme: str, factory: Callable[[str], TokenizableReader]) -> None:
+    """Register ``factory`` as the reader responsible for URIs with ``scheme``."""
+    _READERS[scheme] = factory
+
+
+def resolve_tokenizable_writer(location: str) -> TokenizableWriter:
+    """Return the writer responsible for ``location``.
+
+    Raises
+    ------
+    ValueError
+        If no writer is registered for the location's scheme.
+    """
+    scheme = urlparse(location).scheme or "file"
+    if (factory := _WRITERS.get(scheme)) is None:
+        raise ValueError(f"No TokenizableWriter registered for scheme {scheme!r}")
+    return factory(location)
+
+
+def resolve_tokenizable_reader(location: str) -> TokenizableReader:
+    """Return the reader responsible for location.
+
+    Raises
+    ------
+    ValueError
+        If no reader is registered for the location's scheme.
+
+    """
+    scheme = urlparse(location).scheme or "file"
+    if (factory := _READERS.get(scheme)) is None:
+        raise ValueError(f"No TokenizableReader registered for scheme {scheme!r}")
+    return factory(location)
 
 
 def get_gufe_data[T: GufeTokenizable](data_ref: DataRef[T]) -> T | None:
@@ -29,44 +98,90 @@ def get_gufe_data[T: GufeTokenizable](data_ref: DataRef[T]) -> T | None:
 
     """
 
-    parsed = urlparse(data_ref.location)
-
-    match parsed.scheme:
-        case "file":
-            data_path = Path(parsed.path)
-
-            if not data_path.exists():
-                return None
-
-            obj = data_ref.object_type.from_json(content=data_path.read_text())
-
-            if not isinstance(obj, data_ref.object_type):
-                raise TypeError("Found unexpected type")
-
-            return obj
-        case _:
-            raise AttributeError
+    obj = resolve_tokenizable_reader(data_ref.location).fetch()
+    if not isinstance(obj, data_ref.object_type):
+        raise TypeError("Found unexpected type")
+    return obj
 
 
-class TokenizableWriter(Protocol):
+class RedisDataRefIO:
+    """Redis-backed :class:`TokenizableWriter` and :class:`TokenizableReader`.
 
-    def write[T: GufeTokenizable](self, tokenizable: T) -> DataRef[T] | None: ...
+    Parameters
+    ----------
+    location
+        A ``redis://`` URI.
+    """
+
+    def __init__(self, location: str):
+        import redis
+
+        self._parsed = urlparse(location)
+        self._client = redis.Redis(host=self._parsed.netloc)
+        self._target = self._parsed.path.split("/")[-1]
+
+    def put[T: GufeTokenizable](self, tokenizable: T) -> DataRef[T]:
+        self._client.set(self._target, tokenizable.to_json().encode())
+        return DataRef(self._parsed.geturl(), tokenizable.key, tokenizable.__class__)
+
+    def fetch(self) -> GufeTokenizable:
+        if (result := self._client.get(self._target)) is None:
+            raise ValueError("Object not found in database")
+
+        return GufeTokenizable.from_json(content=result)
 
 
 class FSDataRefIO:
+    """Filesystem-backed :class:`TokenizableWriter` and :class:`TokenizableReader`: payloads are JSON files.
 
-    # TODO: support automatic naming?
-    def __init__(self, location: str):
-        self.location = Path(location).resolve().as_uri()
+    Parameters
+    ----------
+    location
+        A ``file://`` URI or a filesystem path. Paths are resolved against
+        the working directory and converted to a ``file://`` URI.
+    """
 
-    def write[T: GufeTokenizable](self, tokenizable: T) -> DataRef[T] | None:
-        path = Path(urlparse(self.location).path)
-        path.parent.mkdir(exist_ok=True, parents=True)
+    def __init__(self, location: str | Path):
+        if isinstance(location, str):
+            parsed = urlparse(location)
+            if parsed.scheme:
+                if parsed.scheme != "file":
+                    raise ValueError(f"FSDataRefIO supports only file:// URIs, got {parsed.scheme!r}")
+                _location = location
+            else:
+                _location = Path(location).resolve().as_uri()
+        else:
+            _location = Path(location).resolve().as_uri()
+
+        self._parsed = urlparse(_location)
+
+    def put[T: GufeTokenizable](self, tokenizable: T) -> DataRef[T]:
+        """Atomically write ``tokenizable`` and return its ``DataRef``."""
+        path = Path(self._parsed.path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
         try:
-            tokenizable.to_json(path)
-        except Exception:
-            return None
-        return DataRef(self.location, tokenizable.key, tokenizable.__class__)
+            with os.fdopen(fd, "w") as fh:
+                tokenizable.to_json(fh)
+            os.replace(tmp, path)
+        except BaseException:
+            # clean up tmp, then raise
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(tmp)
+            raise
+
+        return DataRef(self._parsed.geturl(), tokenizable.key, tokenizable.__class__)
+
+    def fetch(self) -> GufeTokenizable:
+        return GufeTokenizable.from_json(self._parsed.path)
+
+
+register_tokenizable_writer("file", FSDataRefIO)
+register_tokenizable_reader("file", FSDataRefIO)
+
+register_tokenizable_writer("redis", RedisDataRefIO)
+register_tokenizable_reader("redis", RedisDataRefIO)
 
 
 class DataRef[T: GufeTokenizable](GufeTokenizable):  # type: ignore
@@ -82,15 +197,10 @@ class DataRef[T: GufeTokenizable](GufeTokenizable):  # type: ignore
         self._validate_uri()
 
     def _validate_uri(self) -> None:
-        from urllib.parse import urlparse
-
         result = urlparse(self.location)
 
         if result.scheme == "":
             raise ValueError("DataRef URI does not provide a scheme")
-
-        if result.scheme not in DataRefSupportedSchemes.__members__:
-            raise ValueError(f"DataRef provides an unsupported URI: {result}")
 
     def get_data(self) -> T | None:
         return get_gufe_data(self)
