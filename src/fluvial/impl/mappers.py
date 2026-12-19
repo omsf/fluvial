@@ -31,7 +31,7 @@ class LOMAPMapper(Mapper):
 
 @dataclass(frozen=True)
 class KartografMapperConfig(MapperConfigBase):
-    pass
+    n_processes: int = 1
 
 
 class KartografMapper(Mapper):
@@ -43,7 +43,9 @@ class KartografMapper(Mapper):
         pass
 
     def _map(self, structures: StructureSeries) -> AlchemicalNetwork:
-        ligand_network: LigandNetwork = self._create_ligand_network(structures)
+        ligand_network: LigandNetwork = self._create_ligand_network(
+            structures, self._config.n_processes
+        )
         solvent = openfe.SolventComponent(
             ion_concentration=0.15 * unit.molar,
             positive_ion="Na",
@@ -73,7 +75,7 @@ class KartografMapper(Mapper):
         return contents
 
     @staticmethod
-    def _create_ligand_network(structures: StructureSeries) -> LigandNetwork:
+    def _create_ligand_network(structures: StructureSeries, n_processes: int = 1) -> LigandNetwork:
         """Create a ligand network from a StructureSeries.
 
         Ligands contained in the structures are extracted, converted
@@ -97,5 +99,6 @@ class KartografMapper(Mapper):
             ligands=ligands,
             mappers=mappers,
             scorer=scorer,
+            n_processes=n_processes,
         )
         return network
