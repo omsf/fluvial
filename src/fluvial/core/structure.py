@@ -281,14 +281,11 @@ class Structure(GufeTokenizable):  # type: ignore
             with _quiet_rdkit_warnings():
                 mol = AllChem.AssignBondOrdersFromTemplate(template, mol)  # type: ignore[no-untyped-call]
 
-            # bonds were just (re)assigned from the template, so implicit-H/radical
-            # bookkeeping left over from the bond-free starting point is stale;
-            # clear it so sanitization fills valences (and hydrogen counts) from
-            # the now-correct bond orders.
+            # kekulization runs before implicit-H assignment, so the template's explicit
+            # hydrogen counts must survive (zeroing an azole's N-H breaks its ring).
             editable = Chem.RWMol(mol)
             for mol_atom in editable.GetAtoms():  # type: ignore
                 mol_atom.SetNoImplicit(False)
-                mol_atom.SetNumExplicitHs(0)
                 mol_atom.SetNumRadicalElectrons(0)
             mol = editable.GetMol()
             Chem.SanitizeMol(mol)

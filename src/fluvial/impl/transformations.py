@@ -161,7 +161,11 @@ class ComplexProtonationTransformation(Transformation):
         with io.StringIO(Chem.MolToPDBBlock(mol)) as buffer:
             ligand = mda.Universe(buffer, topology_format="PDB").atoms
 
-        return _rebuild(structure, structure.protein_atoms(), ligand)
+        # ligand_smiles is the template for every later perception, so it has to
+        # follow the protons (otherwise the new charge is lost as a radical).
+        return _rebuild(structure, structure.protein_atoms(), ligand).copy_with_replacements(  # type: ignore
+            ligand_smiles=Chem.MolToSmiles(Chem.RemoveHs(mol))
+        )
 
     def _protonate_protein(self, structure: Structure) -> Structure:
         import biotite.structure.io.pdb as pdb_io
