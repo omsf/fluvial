@@ -2,9 +2,10 @@ from pathlib import Path
 from typing import Any, Self
 
 import pytest
-from gufe.tokenization import GufeTokenizable
+from gufe.tokenization import GufeKey, GufeTokenizable
 
 from fluvial.core.io import (
+    DataRef,
     FSDataRefIO,
     resolve_tokenizable_writer,
 )
@@ -33,6 +34,15 @@ class TestFSDataRefIO:
         result = ref.get_data()
         assert isinstance(result, FakeTokenizable)
         assert result.value == 10
+
+    def test_get_data_raises_on_missing_file(self, tmp_path: Path) -> None:
+        ref = DataRef[FakeTokenizable](
+            tmp_path.joinpath("missing.json").as_uri(),
+            GufeKey("FakeKey123"),
+            FakeTokenizable,
+        )
+        with pytest.raises(ValueError, match="Object not found"):
+            ref.get_data()
 
     def test_raise_non_file_scheme(self) -> None:
         with pytest.raises(ValueError, match="file"):

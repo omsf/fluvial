@@ -82,7 +82,7 @@ def resolve_tokenizable_reader(location: str) -> TokenizableReader:
     return factory(location)
 
 
-def get_gufe_data[T: GufeTokenizable](data_ref: DataRef[T]) -> T | None:
+def get_gufe_data[T: GufeTokenizable](data_ref: DataRef[T]) -> T:
     """From a ``DataRef``, get the data it points to.
 
     Parameters
@@ -93,9 +93,14 @@ def get_gufe_data[T: GufeTokenizable](data_ref: DataRef[T]) -> T | None:
     Returns
     -------
     An instance of the ``GufeTokenizable`` the ``DataRef``
-    references. If the object could not be found, ``None`` is
-    returned.
+    references.
 
+    Raises
+    ------
+    ValueError
+        If the object could not be found at the given location.
+    TypeError
+        If the fetched object is not an instance of the expected type.
     """
 
     obj = resolve_tokenizable_reader(data_ref.location).fetch()
@@ -174,7 +179,10 @@ class FSDataRefIO:
         return DataRef(self._parsed.geturl(), tokenizable.key, tokenizable.__class__)
 
     def fetch(self) -> GufeTokenizable:
-        return GufeTokenizable.from_json(self._parsed.path)
+        data_path = Path(self._parsed.path)
+        if not data_path.exists():
+            raise ValueError("Object not found in filesystem")
+        return GufeTokenizable.from_json(data_path)
 
 
 register_tokenizable_writer("file", FSDataRefIO)
@@ -202,7 +210,7 @@ class DataRef[T: GufeTokenizable](GufeTokenizable):  # type: ignore
         if result.scheme == "":
             raise ValueError("DataRef URI does not provide a scheme")
 
-    def get_data(self) -> T | None:
+    def get_data(self) -> T:
         return get_gufe_data(self)
 
     def _to_dict(self) -> dict[Any, Any]:

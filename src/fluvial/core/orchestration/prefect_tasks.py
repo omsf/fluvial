@@ -36,10 +36,7 @@ def generate_validate_task(generator: StructureGenerator, validators: Iterable[V
 
 @task(name="validate", retries=1)
 def validate_structures(validators: Iterable[Validator], structures: DataRef[StructureSet]) -> DataRef[StructureSet]:
-    results: StructureSet | None = get_gufe_data(structures)
-
-    if results is None:
-        raise RuntimeError
+    results = get_gufe_data(structures)
 
     for validator in validators:
         results = validator.validate_structures(results)
@@ -49,8 +46,7 @@ def validate_structures(validators: Iterable[Validator], structures: DataRef[Str
 
 @task(name="structure-normalization", retries=1)
 def normalize_structures(normalizers: Iterable[Normalizer], structures: DataRef[StructureSet]) -> DataRef[StructureSet]:
-    if (results := get_gufe_data(structures)) is None:
-        raise RuntimeError
+    results = get_gufe_data(structures)
 
     for normalizer in normalizers:
         results = normalizer.normalize(results)
@@ -60,9 +56,7 @@ def normalize_structures(normalizers: Iterable[Normalizer], structures: DataRef[
 
 @task(name="structure-selection", retries=1)
 def select_structures(selector: Selector, structures: DataRef[StructureSet]) -> DataRef[StructureSeries]:
-
-    if (results := get_gufe_data(structures)) is None:
-        raise RuntimeError
+    results = get_gufe_data(structures)
 
     data = selector.select(results)
 
@@ -73,22 +67,14 @@ def select_structures(selector: Selector, structures: DataRef[StructureSet]) -> 
 def transform_structures(
     transformation: Transformation, structures: DataRef[StructureSeries]
 ) -> DataRef[StructureSeries]:
-
-    if (results := get_gufe_data(structures)) is None:
-        raise RuntimeError
-
-    data = transformation.transform(results)
+    data = transformation.transform(get_gufe_data(structures))
 
     return FSDataRefIO("transformed.json").put(data)
 
 
 @task(name="structure-map", retries=1)
 def map_structures(mapper: Mapper, structures: DataRef[StructureSeries]) -> DataRef[AlchemicalNetwork]:
-
-    if (initial_data := get_gufe_data(structures)) is None:
-        raise RuntimeError
-
-    data = mapper.map(initial_data)
+    data = mapper.map(get_gufe_data(structures))
 
     return FSDataRefIO("alchemical_network.json").put(data)
 
@@ -97,16 +83,14 @@ def map_structures(mapper: Mapper, structures: DataRef[StructureSeries]) -> Data
 def simulate_transformation(
     simulator: OpenFESimulator, network: DataRef[AlchemicalNetwork], transformation_key: GufeKey
 ) -> DataRef[SimulationResults]:
-
-    if (network_data := network.get_data()) is None:
-        raise RuntimeError
+    network_data = network.get_data()
 
     for t in network_data.edges:
         if t.key == transformation_key:
             transformation = t
             break
     else:
-        raise ValueError(f"{t} not found in {network_data}")
+        raise ValueError(f"{transformation_key} not found in {network_data}")
 
     transformation_result = simulator.simulate_transformation(transformation)
     assert transformation_result is not None
@@ -117,9 +101,7 @@ def simulate_transformation(
 
 @task(name="network-simulate", retries=1)
 def simulate_network(simulator: OpenFESimulator, network: DataRef[AlchemicalNetwork]) -> DataRef[SimulationResults]:
-
-    if (initial_data := get_gufe_data(network)) is None:
-        raise RuntimeError
+    initial_data = get_gufe_data(network)
 
     futures: list[PrefectFuture[DataRef[SimulationResults]]] = []
     for t in list(initial_data.edges):
@@ -128,8 +110,8 @@ def simulate_network(simulator: OpenFESimulator, network: DataRef[AlchemicalNetw
 
     results: list[SimulationResults] = []
     for f in futures:
-        if result := f.result().get_data():
-            results.append(result)
+        result = f.result().get_data()
+        results.append(result)
 
     merged_result = SimulationResults.merge(results)
 
