@@ -28,7 +28,7 @@ Pipeline module overview
 
    This module is responsible for determining the final set of structures that will be used for planning and executing a free energy network. For a ``StructureSet`` of ``N`` protein-ligand pairs, the selection should return exactly ``N`` unique structures.
 
-5. ``Transformation``
+5. ``Manipulator``
 
    Chainable, expects a ``StructureSeries``, produces a ``StructureSeries``.
 

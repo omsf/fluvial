@@ -17,7 +17,7 @@ TOML_CONFIG = Path(__file__).parents[1] / "config.toml"
 if __name__ == "__main__":
 
     data_ref: DataRef[StructureSeries] = DataRef(
-        Path("./transformed.json").resolve().as_uri(), GufeKey(""), StructureSeries
+        Path("./manipulated.json").resolve().as_uri(), GufeKey(""), StructureSeries
     )
     pipeline = Pipeline.from_config_map(load_toml(TOML_CONFIG), allow_partial=True, lower=Stage.NORMALIZER)
     result: DataRef = run_prefect_ray(pipeline, data_ref)

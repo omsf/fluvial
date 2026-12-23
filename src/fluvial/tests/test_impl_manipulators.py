@@ -5,13 +5,13 @@ import numpy as np
 import pytest
 
 from fluvial.core.structure import Structure, StructureSeries
-from fluvial.impl.transformations import (
-    ComplexProtonationTransformation,
-    ComplexProtonationTransformationConfig,
-    HeavyAtomAdditionTransformation,
-    HeavyAtomAdditionTransformationConfig,
-    MaxVolumeSiteSubstitutionTransformation,
-    MaxVolumeSiteSubstitutionTransformationConfig,
+from fluvial.impl.manipulators import (
+    ComplexProtonationManipulator,
+    ComplexProtonationManipulatorConfig,
+    HeavyAtomAdditionManipulator,
+    HeavyAtomAdditionManipulatorConfig,
+    MaxVolumeSiteSubstitutionManipulator,
+    MaxVolumeSiteSubstitutionManipulatorConfig,
     _ligand_volume,
 )
 from fluvial.tests.datafiles import TYK2_LIG_PDB
@@ -58,7 +58,7 @@ class TestLigandVolume:
         assert _ligand_volume(_ligand_structure(5.0, "large")) > _ligand_volume(_ligand_structure(2.0, "small"))
 
 
-class TestMaxVolumeSiteSubstitutionTransformation:
+class TestMaxVolumeSiteSubstitutionManipulation:
 
     def test_all_complexes_end_up_with_one_shared_protein(self) -> None:
         # two copies of the same complex, one with its coordinates shifted away:
@@ -75,7 +75,7 @@ class TestMaxVolumeSiteSubstitutionTransformation:
             structure_data=canonical.with_atoms(shifted_universe.atoms).structure_data,
         )
 
-        result = MaxVolumeSiteSubstitutionTransformation(MaxVolumeSiteSubstitutionTransformationConfig()).transform(
+        result = MaxVolumeSiteSubstitutionManipulator(MaxVolumeSiteSubstitutionManipulatorConfig()).manipulate(
             StructureSeries([canonical, shifted])
         )
 
@@ -85,15 +85,15 @@ class TestMaxVolumeSiteSubstitutionTransformation:
         assert np.allclose(proteins[0], proteins[1], atol=1e-3)
 
 
-class TestHeavyAtomAdditionTransformation:
+class TestHeavyAtomAdditionManipulation:
 
     def test_fills_missing_heavy_atoms_without_adding_hydrogens(self) -> None:
         complex_ = _tyk2_complex()
         raw_heavy = len(complex_.protein_atoms().select_atoms("not element H"))
 
         prepared = (
-            HeavyAtomAdditionTransformation(HeavyAtomAdditionTransformationConfig())
-            .transform(StructureSeries([complex_]))
+            HeavyAtomAdditionManipulator(HeavyAtomAdditionManipulatorConfig())
+            .manipulate(StructureSeries([complex_]))
             .series[0]
         )
         protein = prepared.protein_atoms()
@@ -104,14 +104,14 @@ class TestHeavyAtomAdditionTransformation:
 
 
 @pytest.mark.skipif(not _HAS_DIMORPHITE, reason="dimorphite_dl (ligand protonation) not installed")
-class TestComplexProtonationTransformation:
+class TestComplexProtonationManipulation:
 
     def test_adds_hydrogens_to_both_protein_and_ligand(self) -> None:
         complex_ = _tyk2_complex()
 
         protonated = (
-            ComplexProtonationTransformation(ComplexProtonationTransformationConfig(ph=7.0))
-            .transform(StructureSeries([complex_]))
+            ComplexProtonationManipulator(ComplexProtonationManipulatorConfig(ph=7.0))
+            .manipulate(StructureSeries([complex_]))
             .series[0]
         )
 

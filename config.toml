@@ -48,14 +48,14 @@ VolumeOverlapObjective = { weight = 1.0 }
 IFPSimilarityObjective = { weight = 1.0 }
 
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:MaxVolumeSiteSubstitutionTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:MaxVolumeSiteSubstitutionManipulator"
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:HeavyAtomAdditionManipulator"
 
-[[assembly.transformations]]
-implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
+[[assembly.manipulators]]
+implementation = "fluvial.impl.manipulators:ComplexProtonationManipulator"
 ph = 7.0
 
 [assembly.mapping]

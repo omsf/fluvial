@@ -61,17 +61,17 @@ fingerprint overlaps.
 
 .. code-block:: toml
 
-   [[assembly.transformations]]
-   implementation = "fluvial.impl.transformations:MaxVolumeSiteSubstitutionTransformation"
+   [[assembly.manipulators]]
+   implementation = "fluvial.impl.manipulators:MaxVolumeSiteSubstitutionManipulator"
 
-   [[assembly.transformations]]
-   implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
+   [[assembly.manipulators]]
+   implementation = "fluvial.impl.manipulators:HeavyAtomAdditionManipulator"
 
-   [[assembly.transformations]]
-   implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
+   [[assembly.manipulators]]
+   implementation = "fluvial.impl.manipulators:ComplexProtonationManipulator"
    ph = 7.0
 
-The selected structures are **transformed** such that they all share the same
+The selected structures are **manipulated** such that they all share the same
 consistent set of system parameters (e.g. protonation states).
 
 .. code-block:: toml
