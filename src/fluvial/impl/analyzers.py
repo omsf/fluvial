@@ -214,7 +214,7 @@ class CinnabarAnalyzer(Analyzer):
             # RelativeHybridTopologyProtocolResult has the
             # `get_individual_estimate` method.
             individuals = result.get_individual_estimates()
-            uncertainty = sum(error for _, error in individuals) / len(individuals)
+            uncertainty = sum(error for _, error in individuals) / len(individuals)  # type: ignore
             logger.debug("%s: no std across repeats, using MBAR error %s", label, uncertainty)
         else:
             logger.debug("%s: using the std across %d repeats, %s", label, result.n_protocol_dag_results, uncertainty)
