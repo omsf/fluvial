@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import IntEnum, auto
 from typing import Any, Iterator, Self
 
-from fluvial.core.assembly.mapper import Mapper
+from fluvial.core.assembly.planner import Planner
 from fluvial.core.assembly.transformation import Transformation
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.interface import Module
@@ -23,7 +23,7 @@ class Stage(IntEnum):
     NORMALIZER = auto()
     SELECTOR = auto()
     TRANSFORMATION = auto()
-    MAPPER = auto()
+    PLANNER = auto()
     SIMULATOR = auto()
     ANALYZER = auto()
 
@@ -37,7 +37,7 @@ CONFIG_PLUGIN_MAP: dict[Stage, tuple[tuple[str, ...], bool]] = {
     Stage.NORMALIZER: (("selection", "normalizers"), True),
     Stage.SELECTOR: (("selection", "selector"), False),
     Stage.TRANSFORMATION: (("assembly", "transformations"), True),
-    Stage.MAPPER: (("assembly", "mapping"), False),
+    Stage.PLANNER: (("assembly", "planning"), False),
     Stage.SIMULATOR: (("simulation", "simulator"), False),
     Stage.ANALYZER: (("analysis", "analyzer"), False),
 }
@@ -158,10 +158,10 @@ class Pipeline:
         return None
 
     @property
-    def mapper(self) -> Mapper | None:
-        """The Mapper in the pipeline."""
-        if mapper := self._get_plugin_type(Mapper):  # type: ignore[type-abstract]
-            return mapper[0]
+    def planner(self) -> Planner | None:
+        """The Planner in the pipeline."""
+        if planner := self._get_plugin_type(Planner):  # type: ignore[type-abstract]
+            return planner[0]
         return None
 
     @property

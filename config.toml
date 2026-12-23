@@ -58,8 +58,8 @@ implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
 implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
 ph = 7.0
 
-[assembly.mapping]
-implementation = "fluvial.impl.mappers:KartografMapper"
+[assembly.planning]
+implementation = "fluvial.impl.planners:KartografPlanner"
 
 [simulation.simulator]
 implementation = "fluvial.impl.simulators:OpenFESimulator"

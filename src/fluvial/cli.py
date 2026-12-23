@@ -69,7 +69,7 @@ def run(config: Path, begin: str | None, end: str | None, input: Path | None, ou
 
     Run the full pipeline:
 
-        fluvial run -c config.toml --end mapper -o network.json
+        fluvial run -c config.toml --end planner -o network.json
 
     Generate and validate only:
 
@@ -86,7 +86,7 @@ def run(config: Path, begin: str | None, end: str | None, input: Path | None, ou
             raise SystemExit("At least one of --begin or --end is required.")
         case str() as b, None:
             first = Stage.__members__[b.upper()]
-            last = Stage.MAPPER
+            last = Stage.PLANNER
         case None, str() as e:
             first = Stage.GENERATOR
             last = Stage.__members__[e.upper()]

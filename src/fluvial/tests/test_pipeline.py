@@ -7,8 +7,8 @@ from fluvial.impl.generator.openfold3 import (
     OpenFold3Generator,
     OpenFold3GeneratorConfig,
 )
-from fluvial.impl.mappers import LOMAPMapper
 from fluvial.impl.normalizers import BindingSiteAligner
+from fluvial.impl.planners import LOMAPPlanner
 from fluvial.impl.selector.mpo import MPOSelector
 from fluvial.impl.transformations import (
     ComplexProtonationTransformation,
@@ -50,8 +50,8 @@ implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
 implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
 ph = 7.0
 
-[assembly.mapping]
-implementation = "fluvial.impl.mappers:LOMAPMapper"
+[assembly.planning]
+implementation = "fluvial.impl.planners:LOMAPPlanner"
 
 [simulation.simulator]
 implementation = "fluvial.impl.simulators:OpenFESimulator"
@@ -88,4 +88,4 @@ class TestResolvePipeline:
             assert isinstance(protonation, ComplexProtonationTransformation)
             assert protonation._config.ph == 7.0
 
-            assert isinstance(pipeline.plugins[7][1], LOMAPMapper)
+            assert isinstance(pipeline.plugins[7][1], LOMAPPlanner)
