@@ -6,7 +6,7 @@ Each ligand (`A`, `B`, …, `n`) is run through its own `generator`. Every ligan
 fans out into `n seeds × n diffusion samples` inference replicates that are each
 gated by `validators.py`. The surviving replicates merge per ligand, and the
 per-ligand results merge together into `selector`. From there the pipeline is
-linear: `selector` → `transformations.py` → `planner.py` → `simulators.py` →
+linear: `selector` → `transformations.py` → `planners.py` → `simulators.py` →
 `analyzers.py`.
 
 ```text
