@@ -50,7 +50,7 @@ implementation = "fluvial.impl.transformations:HeavyAtomAdditionTransformation"
 implementation = "fluvial.impl.transformations:ComplexProtonationTransformation"
 ph = 7.0
 
-[assembly.mapping]
+[assembly.planning]
 implementation = "fluvial.impl.planners:LOMAPPlanner"
 
 [simulation.simulator]

@@ -103,12 +103,12 @@ def transform_structures(
 
 
 @task(name="structure-map", retries=1)
-def map_structures(mapper: Planner, structures: DataRef[StructureSeries]) -> DataRef[AlchemicalNetwork]:
+def map_structures(planner: Planner, structures: DataRef[StructureSeries]) -> DataRef[AlchemicalNetwork]:
 
     if (initial_data := get_gufe_data(structures)) is None:
         raise RuntimeError
 
-    data = mapper.map(initial_data)
+    data = planner.map(initial_data)
 
     if (ref := FSDataRefIO("alchemical_network.json").write(data)) is None:
         raise RuntimeError

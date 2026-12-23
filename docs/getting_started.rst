@@ -76,7 +76,7 @@ consistent set of system parameters (e.g. protonation states).
 
 .. code-block:: toml
 
-   [assembly.mapping]
+   [assembly.planning]
    implementation = "fluvial.impl.planners:KartografPlanner"
 
 A **planner** sets per-pair atom mappings and plans the alchemical network.

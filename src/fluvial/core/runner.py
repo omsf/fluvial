@@ -53,7 +53,7 @@ def _run_single_transformation(
     return transformation.transform(structures)
 
 
-def _run_mapper(planner: Planner, structures: StructureSeries) -> AlchemicalNetwork:
+def _run_planner(planner: Planner, structures: StructureSeries) -> AlchemicalNetwork:
     """Map a StructureSeries to an AlchemicalNetwork."""
     logger.info("mapping structures using %s", planner.__class__.__name__)
     return planner.map(structures)
