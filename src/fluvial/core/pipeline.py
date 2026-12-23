@@ -2,8 +2,8 @@ from dataclasses import dataclass
 from enum import IntEnum, auto
 from typing import Any, Iterator, Self
 
-from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.assembly.manipulator import Manipulator
+from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.interface import Module
 from fluvial.core.loader import _build_plugin

@@ -2,8 +2,8 @@ from gufe.network import AlchemicalNetwork
 from prefect import flow
 from prefect_ray import RayTaskRunner
 
-from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.assembly.manipulator import Manipulator
+from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.io import DataRef
 from fluvial.core.orchestration.prefect_tasks import (
     generate_task,

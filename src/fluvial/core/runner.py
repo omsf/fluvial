@@ -5,8 +5,8 @@ from gufe.network import AlchemicalNetwork
 from gufe.tokenization import GufeTokenizable
 
 from fluvial.core.analysis.analyzer import Analyzer
-from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.assembly.manipulator import Manipulator
+from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.generation.generator import (
     StructureGenerator,
 )

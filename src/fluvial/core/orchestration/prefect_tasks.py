@@ -7,8 +7,8 @@ from gufe.tokenization import GufeKey
 from prefect import task
 from prefect.futures import PrefectFuture
 
-from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.assembly.manipulator import Manipulator
+from fluvial.core.assembly.mapper import Mapper
 from fluvial.core.generation.generator import StructureGenerator
 from fluvial.core.io import DataRef, FSDataRefIO, get_gufe_data
 from fluvial.core.orchestration.generate_validate_composite import (

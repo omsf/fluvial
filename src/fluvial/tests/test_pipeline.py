@@ -7,14 +7,14 @@ from fluvial.impl.generator.openfold3 import (
     OpenFold3Generator,
     OpenFold3GeneratorConfig,
 )
-from fluvial.impl.mappers import LOMAPMapper
-from fluvial.impl.normalizers import BindingSiteAligner
-from fluvial.impl.selector.mpo import MPOSelector
 from fluvial.impl.manipulators import (
     ComplexProtonationManipulator,
     HeavyAtomAdditionManipulator,
     MaxVolumeSiteSubstitutionManipulator,
 )
+from fluvial.impl.mappers import LOMAPMapper
+from fluvial.impl.normalizers import BindingSiteAligner
+from fluvial.impl.selector.mpo import MPOSelector
 from fluvial.impl.validators import PosebustersValidator
 
 CONFIG_TEMPLATE = """
